@@ -17,6 +17,11 @@ fn glyph(pixels:f32,ch:char)->Glyph{unsafe{
 }}
 /// Hitzone table value columns (x, width)
 const VALUE_X:f32=560.;const VALUE_W:f32=36.;
+/// Cut / impact / shot hitzone value from which a part counts as a weak point
+const WEAK_POINT:f32=45.;
+/// Roar pill colours (ABGR): small blue, large red; tremor brown
+const ROAR_SMALL_FILL:u32=0xffc48c58;const ROAR_LARGE_FILL:u32=0xff2c2cb2;const TREMOR_FILL:u32=0xff2f5a8c;/// Weak-point number colour (ABGR): the crimson of the book's title bar
+const WEAK_TEXT:u32=0xff1c31a3;
 const INK:u32=0xff282a2b;const PAPER:u32=0xffc0dce7;const LINE:u32=0xff91a8b6;const GOLD:u32=0xff50d9f1;const WHITE:u32=0xffe8e9e1;
 mod skin { include!("skin_generated.rs"); }
 static PENDING_LANGUAGE:core::sync::atomic::AtomicU32=core::sync::atomic::AtomicU32::new(0);
@@ -178,6 +183,24 @@ fn diagram_id(s:&State)->u16{if s.id==39&&g::WEAK.get(g::MONSTERS[39].weak as us
 fn weak_table(cv:&Canvas,s:&State){
  let m=&g::MONSTERS[s.id as usize];let diagram=diagram_id(s);let(w,h)=g::DIAGRAMS[diagram as usize];let dx=42.+(298.-w as f32)*0.5;let dy=250.+(215.-h as f32)*0.5;
  if !r::diagram(cv.draw,diagram,cv.p(dx,dy),cv.p(dx+w as f32,dy+h as f32)){if w==0{cv.label(42.,320.,298.,50.,24.,INK,t(g::UI_NODIAGRAM[0],s),true);}else{cv.label(42.,320.,298.,50.,24.,INK,"…",true);}}
+ // Roar strength and tremor (tools/export_roars.py): label / coloured pill rows, centred as one block under the
+ // diagram with the labels and the pills in two columns
+ // Only what the monster has is shown: no roar / no tremor leaves its row out (the last row stays at the bottom)
+ {
+  let lang=s.language.min(8);
+  let roar=match m.roar{2=>Some((crate::part_info::ROAR[lang],(crate::part_info::ROAR_SMALL[lang],ROAR_SMALL_FILL))),3=>Some((crate::part_info::ROAR[lang],(crate::part_info::ROAR_LARGE[lang],ROAR_LARGE_FILL))),_=>None};
+  let tremor=match m.tremor{2=>Some((crate::part_info::TREMOR[lang],(crate::part_info::TREMOR_YES[lang],TREMOR_FILL))),3=>Some((crate::part_info::TREMOR[lang],(crate::part_info::TREMOR_G[lang],TREMOR_FILL))),_=>None};
+  let rows:Vec<_>=[roar,tremor].into_iter().flatten().collect();
+  let lw=rows.iter().map(|r|cv.measure(20.,r.0)).fold(0.,f32::max);
+  let pw=rows.iter().map(|r|cv.measure(20.,r.1.0)+24.).fold(0.,f32::max);
+  let x=42.+(298.-(lw+10.+pw))*0.5;
+  for(i,(label,(kind,fill)))in rows.iter().enumerate(){
+   let y=614.-(rows.len()-1-i) as f32*34.;
+   cv.label(x,y,lw+2.,30.,20.,INK,label,false);
+   cv.draw.add_rect_filled(cv.p(x+lw+10.,y+2.),cv.p(x+lw+10.+pw,y+28.),*fill,13.*cv.scale);
+   cv.label(x+lw+10.,y,pw,30.,20.,WHITE,kind,true);
+  }
+ }
  let row=g::WEAK.get(m.weak as usize+s.row);
  if s.mode==1{if let Some(row)=row{
   for i in row.ring as usize..row.ring as usize+row.ring_len as usize{
@@ -210,23 +233,37 @@ fn weak_table(cv:&Canvas,s:&State){
   let width=cv.measure(20.,text);let available=VALUE_X-6.-mx;
   if selected&&width>available&&s.clock>1.{let travel=(width-available)/30.;let elapsed=(s.clock-1.)%(travel+3.);let offset=if elapsed<travel{elapsed*30.}else if elapsed<travel+2.{width-available}else{0.};cv.raw_label(mx,y,available,33.,20.,INK,text,false,offset);}
   else{cv.label(mx,y,available,33.,20.,INK,text,false);}
-  for (i,value) in row.values.iter().copied().chain(core::iter::once(row.stun as f32)).enumerate(){cv.label(VALUE_X+i as f32*VALUE_W,y,VALUE_W,33.,22.,INK,&number(value),true);}
+  for (i,value) in row.values.iter().copied().chain(core::iter::once(row.stun as f32)).enumerate(){
+   // Weak point: cut, impact or shot 45 and up is drawn in crimson
+   cv.label(VALUE_X+i as f32*VALUE_W,y,VALUE_W,33.,22.,if i<3&&value>=WEAK_POINT{WEAK_TEXT}else{INK},&number(value),true);
+  }
  }
  // One-line legend under the table, only for monsters with marks
  let rows=&g::WEAK[m.weak as usize..(m.weak+m.weak_len) as usize];let lang=s.language.min(8);
  let mut lx=372.;let ly=542.;
  if rows.iter().any(|r|r.capability&1!=0){cv.break_mark(lx,ly+12.5);let w=cv.measure(17.,crate::part_info::BREAK[lang]);cv.label(lx+19.,ly,w+2.,22.,17.,INK,crate::part_info::BREAK[lang],false);lx+=w+38.;}
  if rows.iter().any(|r|r.capability&2!=0){cv.sever_mark(lx,ly+12.5);let w=cv.measure(17.,crate::part_info::SEVER[lang]);cv.label(lx+19.,ly,w+2.,22.,17.,INK,crate::part_info::SEVER[lang],false);lx+=w+38.;}
- if s.mode==1{if let Some(row)=row.filter(|r|r.capability!=0&&r.description!=0){
+ if rows.iter().any(|r|r.values[..3].iter().any(|&v|v>=WEAK_POINT)){
+  // The legend words in the weak-point colour, right-aligned to the table edge
+  cv.right(lx,ly,880.-lx,22.,17.,WEAK_TEXT,crate::part_info::WEAK[lang]);
+ }
+ if s.mode==1{if let Some(row)=row.filter(|r|r.capability!=0&&r.description!=0||r.extract!=0){
   // Centre the help panel between the legend's line box and the inner frame.
   let panel_y=(ly+22.+649.-70.)*0.5;
   cv.rect(364.,panel_y,520.,70.,0xffacd0de);
   let heading=crate::part_info::SELECTED[lang];let w=cv.measure(13.,heading)+5.;
   cv.label(378.,panel_y+2.,w,20.,13.,0xff4f6777,heading,false);
   cv.label(378.+w,panel_y+2.,9.,20.,13.,0xff4f6777,":",false);
+  // Kinsect extract colours, right-aligned on the heading line: a dot and the game's name for each
+  let mut ex=870.;
+  for (bit,names,fill) in [(3,crate::part_info::EXTRACT_GREEN,0xff50aa46),(2,crate::part_info::EXTRACT_WHITE,0xfff0f5f5),(1,crate::part_info::EXTRACT_ORANGE,0xff1e8ceb),(0,crate::part_info::EXTRACT_RED,0xff303ad6)]{
+   if row.extract>>bit&1==0{continue}
+   let tw=cv.measure(13.,names[lang]);ex-=tw;cv.label(ex,panel_y+2.,tw+2.,20.,13.,0xff4f6777,names[lang],false);
+   ex-=14.;let c=cv.p(ex+3.,panel_y+12.);cv.draw.add_circle_filled(c,5.*cv.scale,fill,16);cv.draw.add_circle(c,5.*cv.scale,0xff5a6e7d,16,cv.scale);ex-=12.;
+  }
   let name=t(row.name,s);let name=name.split(" · ").next().unwrap_or(&name);
-  cv.label(387.+w,panel_y+2.,483.-w,20.,13.,0xff4f6777,name,false);
-  let prose=t(row.description,s);let n=prose.lines().count().min(2);
+  cv.label(387.+w,panel_y+2.,(ex-387.-w).max(20.),20.,13.,0xff4f6777,name,false);
+  let prose=if row.description!=0{t(row.description,s)}else{alloc::rc::Rc::from("")};let n=prose.lines().count().min(2);
   let top=panel_y+24.+(44.-n as f32*22.)*0.5;
   for(i,line)in prose.lines().take(2).enumerate(){cv.label(378.,top+i as f32*22.,492.,22.,19.,INK,line,false);}
  }}

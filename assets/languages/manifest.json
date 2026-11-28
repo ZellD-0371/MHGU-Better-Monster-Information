@@ -1,5 +1,5 @@
 {
-  "inputs_sha256": "62a6fb4ca71c76062bc924644f279d40593132e4890746888a683cdf435bbf87",
+  "inputs_sha256": "f258815187886279880dc77a30524bd97a35e9ddf2e96cc56109d93473bb4c5a",
   "codes": [
     "en",
     "zh-Hans",
@@ -11,49 +11,49 @@
     "it",
     "es"
   ],
-  "count": 4710,
-  "characters": 3932,
+  "count": 4713,
+  "characters": 3934,
   "original_font_bytes": 16433112,
   "files": {
     "text.en.bin": {
-      "bytes": 174729,
-      "crc32": 1047264321
+      "bytes": 174881,
+      "crc32": 1781863885
     },
     "text.zh-Hans.bin": {
-      "bytes": 204746,
-      "crc32": 3458956251
+      "bytes": 204881,
+      "crc32": 2418930010
     },
     "text.zh-Hant.bin": {
-      "bytes": 194732,
-      "crc32": 2156886010
+      "bytes": 194867,
+      "crc32": 29812902
     },
     "text.ja.bin": {
-      "bytes": 184974,
-      "crc32": 2033173801
+      "bytes": 185136,
+      "crc32": 911158412
     },
     "text.ko.bin": {
-      "bytes": 227866,
-      "crc32": 390512348
+      "bytes": 228065,
+      "crc32": 430278007
     },
     "text.de.bin": {
-      "bytes": 177254,
-      "crc32": 306409143
+      "bytes": 177444,
+      "crc32": 2337281282
     },
     "text.fr.bin": {
-      "bytes": 176594,
-      "crc32": 876457699
+      "bytes": 176780,
+      "crc32": 144871868
     },
     "text.it.bin": {
-      "bytes": 176137,
-      "crc32": 3269388386
+      "bytes": 176324,
+      "crc32": 3358662297
     },
     "text.es.bin": {
-      "bytes": 178090,
-      "crc32": 2449923962
+      "bytes": 178262,
+      "crc32": 4032907093
     },
     "font.shared.otf": {
-      "bytes": 1785204,
-      "crc32": 1656490332
+      "bytes": 1786268,
+      "crc32": 3912773052
     }
   }
 }

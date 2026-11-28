@@ -238,6 +238,16 @@ fn high()->Progress{let mut p=Progress::EMPTY;p.valid=true;p.hr=2;p.hub=2;p.flag
  // Break counts from the game files (dtbparts): Rathalos wings left + right, Seregios legs left + right, Barroth claws once
  let times=|id:usize,part:u8|{let m=&generated::MONSTERS[id];generated::WEAK[m.weak as usize..(m.weak+m.weak_len) as usize].iter().filter(|r|r.part==part).map(|r|r.breaks).max().unwrap_or(0)};
  assert_eq!(times(98,6),2);assert_eq!(times(106,7),2);assert_eq!(times(82,3),1);assert_eq!(times(98,1),1);
+ // Left / right: Rathalos wings are twin body groups, its head is one group
+ let pair=|id:usize,part:u8|{let m=&generated::MONSTERS[id];generated::WEAK[m.weak as usize..(m.weak+m.weak_len) as usize].iter().any(|r|r.part==part&&r.pair)};
+ assert!(pair(98,6));assert!(!pair(98,1));
+ // Kinsect extract (dttune colour, checked against Kiranico): Rathalos head red, back orange, wing white
+ let extract=|id:usize,part:u8|{let m=&generated::MONSTERS[id];generated::WEAK[m.weak as usize..(m.weak+m.weak_len) as usize].iter().find(|r|r.part==part).map(|r|r.extract).unwrap_or(0)};
+ assert_eq!(extract(98,1),1);assert_eq!(extract(98,3),2);assert_eq!(extract(98,6),4);
+ // Roar strength from the attack data: Rathalos small, Tigrex large, Kirin none
+ assert_eq!(generated::MONSTERS[98].roar,2);assert_eq!(generated::MONSTERS[104].roar,3);assert_eq!(generated::MONSTERS[117].roar,1);
+ // Tremor from attack / shell records: Lao-Shan Lung yes (attack), Uragaan yes (shell), Rathalos none
+ assert_eq!(generated::MONSTERS[123].tremor,2);assert_eq!(generated::MONSTERS[98].tremor,1);assert_eq!(generated::MONSTERS[113].tremor,3);
  assert_eq!(bits(75,3)&1,1);assert_eq!(bits(81,4)&1,1);assert_eq!(bits(81,3)&1,0);assert_eq!(bits(106,6)&1,1);assert_eq!(bits(106,7)&1,1);assert_eq!(bits(77,8)&1,1);
 }
 #[path="../src/part_info.rs"]mod part_info;
