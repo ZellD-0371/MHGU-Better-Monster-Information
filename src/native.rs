@@ -181,7 +181,7 @@ pub fn stock(base:u32,item:u16)->Option<u32>{
 pub fn play_ui(base:u32,id:u32){unsafe{
     let entry=base+0x4eeb78;let words:[u32;4]=core::array::from_fn(|i|rd(entry+i as u32*4));
     let original=[0xe1a02000,0xe59200c0,0xe3500000,0x012fff1e];
-    let chained=words[0]==0xe51ff004&&valid(words[1])&&words[1]!=entry&&words[2..]==original[2..];
+    let chained=crate::hook_guard::chained(words,original,entry);
     if words!=original&&!chained{return}
     let manager=rd(base+0x1896f5c);if !valid(manager){return}
     let play:unsafe extern "C" fn(u32,u32)=core::mem::transmute(entry);play(manager,id);
